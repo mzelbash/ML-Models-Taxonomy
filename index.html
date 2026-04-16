@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Generative Model Taxonomy - Week 1 | SEAS 8525</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+<style>
+  :root{
+    --bg:#F5F7FA;--card:#FFFFFF;--navy:#1A3A5C;--blue:#0077B6;
+    --blue-lt:#E8F4FD;--text:#1A2A3A;--text-s:#546E7A;
+    --green:#00695C;--green-lt:#E0F2F1;--red:#C62828;--red-lt:#FFEBEE;
+    --orange:#BF360C;--orange-lt:#FFF3E0;--purple:#4A27A0;--purple-lt:#F3E5F5;
+    --teal:#00838F;--teal-lt:#E0F7FA;--amber:#FF6F00;--amber-lt:#FFF8E1;
+    --border:#CFD8DC;--shadow:0 2px 10px rgba(0,0,0,.1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',sans-serif;}
+  header{background:var(--navy);padding:18px 32px;}
+  header h1{font-size:1.5rem;color:#fff;}
+  header p{font-size:.9rem;color:#90B8D8;margin-top:4px;}
+  .badge{background:var(--blue);color:#fff;font-size:.78rem;font-weight:700;padding:2px 10px;border-radius:4px;margin-left:10px;}
+  main{max-width:1280px;margin:0 auto;padding:24px;}
+
+  /* ── Timeline ─────────────────────────────────────────── */
+  .timeline-wrapper{
+    background:var(--card);border-radius:12px;box-shadow:var(--shadow);
+    padding:32px 24px 24px;margin-bottom:24px;
+  }
+  .timeline-title{font-size:.9rem;font-weight:700;color:var(--text-s);text-transform:uppercase;
+    letter-spacing:.06em;margin-bottom:28px;}
+
+  /* The actual timeline: year above, dot at line, name below */
+  .timeline{
+    display:flex;
+    justify-content:space-around;
+    align-items:center;    /* vertically center the dots on the line */
+    position:relative;
+    padding: 36px 0 36px;  /* vertical room for year labels above and names below */
+  }
+
+  /* The horizontal connecting line */
+  .timeline::before{
+    content:'';
+    position:absolute;
+    left:6%;right:6%;
+    top:50%;
+    height:3px;
+    background:linear-gradient(90deg, var(--purple), var(--blue), var(--green), var(--orange), var(--red), var(--amber));
+    transform:translateY(-50%);
+    z-index:0;
+  }
+
+  /* Each item: column layout - year / dot / name */
+  .tl-item{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:0;
+    z-index:1;
+    cursor:pointer;
+  }
+
+  .tl-year{
+    font-size:.8rem;font-weight:800;
+    margin-bottom:10px;    /* space between year label and dot */
+    background:var(--card); /* white bg so the line doesn't bleed through text */
+    padding:0 4px;
+  }
+
+  .tl-dot{
+    width:20px;height:20px;
+    border-radius:50%;
+    border:3px solid;
+    background:var(--card);   /* white fill so the line appears to pass behind */
+    transition:transform .2s,box-shadow .2s;
+    flex-shrink:0;
+  }
+  .tl-item:hover .tl-dot{transform:scale(1.5);box-shadow:0 0 0 4px rgba(0,0,0,.08);}
+  .tl-item.active-tl .tl-dot{background:currentColor;transform:scale(1.3);}
+
+  .tl-name{
+    font-size:.78rem;color:var(--text-s);text-align:center;max-width:88px;
+    margin-top:10px;       /* space between dot and name label */
+    line-height:1.3;
+  }
+
+  /* ── Card grid ─────────────────────────────────────────── */
+  .card-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:24px;}
+  @media(max-width:900px){.card-grid{grid-template-columns:1fr 1fr;}}
+  @media(max-width:580px){.card-grid{grid-template-columns:1fr;}}
+
+  .model-card{
+    background:var(--card);border-radius:12px;box-shadow:var(--shadow);
+    cursor:pointer;transition:transform .18s,box-shadow .18s;overflow:hidden;
+  }
+  .model-card:hover{transform:translateY(-4px);box-shadow:0 8px 24px rgba(0,0,0,.14);}
+  .model-card.selected{box-shadow:0 0 0 3px var(--accent-color, var(--blue)),0 4px 16px rgba(0,0,0,.12);}
+  .card-top{height:5px;}
+  .card-body{padding:18px 16px 14px;}
+  .card-icon{font-size:1.8rem;margin-bottom:8px;}
+  .card-title{font-size:1.05rem;font-weight:700;margin-bottom:3px;}
+  .card-year{font-size:.74rem;font-weight:700;display:inline-block;padding:2px 8px;border-radius:12px;margin-bottom:8px;color:#fff;}
+  .card-tagline{font-size:.86rem;color:var(--text-s);line-height:1.5;margin-bottom:10px;}
+  .card-hint{font-size:.76rem;color:var(--text-s);text-align:right;margin-top:6px;}
+
+  /* ── Detail panel ──────────────────────────────────────── */
+  .detail-panel{
+    background:var(--card);border-radius:12px;box-shadow:var(--shadow);
+    padding:28px;margin-bottom:24px;display:none;border-top:5px solid;
+    animation:fadeDown .28s ease;
+  }
+  .detail-panel.open{display:block;}
+  @keyframes fadeDown{from{opacity:0;transform:translateY(-10px);}to{opacity:1;transform:translateY(0);}}
+  .detail-header{display:flex;align-items:center;gap:14px;padding-bottom:16px;border-bottom:1px solid var(--border);margin-bottom:20px;}
+  .detail-icon{font-size:2.5rem;}
+  .detail-title{font-size:1.35rem;font-weight:700;}
+  .detail-year{font-size:.85rem;color:var(--text-s);margin-top:2px;}
+  .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media(max-width:700px){.detail-grid{grid-template-columns:1fr;}}
+
+  .info-block{background:var(--bg);border-radius:8px;padding:16px;margin-bottom:14px;}
+  .info-block h4{font-size:.95rem;font-weight:700;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+  .info-block p{font-size:.88rem;color:var(--text-s);line-height:1.65;margin-bottom:6px;}
+  .info-block p:last-child{margin-bottom:0;}
+
+  .eq-block{background:var(--blue-lt);border-left:3px solid var(--blue);border-radius:0 6px 6px 0;
+    padding:10px 14px;margin:8px 0;font-size:.93rem;overflow-x:auto;}
+
+  .pro-con{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .pro{background:var(--green-lt);border-left:3px solid var(--green);border-radius:0 6px 6px 0;padding:10px 12px;}
+  .con{background:var(--red-lt);border-left:3px solid var(--red);border-radius:0 6px 6px 0;padding:10px 12px;}
+  .pro h5{color:var(--green);font-size:.85rem;margin-bottom:5px;}
+  .con h5{color:var(--red);font-size:.85rem;margin-bottom:5px;}
+  .pro ul,.con ul{padding-left:16px;font-size:.83rem;color:var(--text);line-height:1.6;}
+
+  .close-btn{margin-top:16px;padding:8px 22px;background:var(--bg);border:1px solid var(--border);
+    border-radius:6px;cursor:pointer;font-size:.88rem;font-weight:600;color:var(--text-s);}
+  .close-btn:hover{background:var(--border);}
+
+  /* ── Tradeoff section ──────────────────────────────────── */
+  .tradeoff-title{font-size:1.1rem;font-weight:700;color:var(--navy);margin-bottom:14px;}
+  .tradeoff-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;}
+  @media(max-width:800px){.tradeoff-grid{grid-template-columns:repeat(3,1fr);}}
+  .t-card{background:var(--card);border-radius:8px;box-shadow:var(--shadow);padding:12px 8px;text-align:center;cursor:pointer;}
+  .t-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.14);}
+  .t-name{font-size:.82rem;font-weight:700;margin-bottom:8px;}
+  .t-bar-row{display:flex;align-items:center;gap:5px;margin-bottom:4px;font-size:.7rem;color:var(--text-s);}
+  .t-bar-label{width:58px;text-align:right;flex-shrink:0;}
+  .t-track{flex:1;background:var(--border);border-radius:3px;height:7px;}
+  .t-fill{height:7px;border-radius:3px;transition:width .5s;}
+
+  footer{text-align:center;padding:18px;color:var(--text-s);font-size:.8rem;border-top:1px solid var(--border);margin-top:24px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>Generative Model Taxonomy <span class="badge">Week 1 - Ch. 1</span></h1>
+  <p>SEAS 8525: Computer Vision and Generative AI - Click any model card to explore it in detail</p>
+</header>
+<main>
+
+  <!-- Timeline -->
+  <div class="timeline-wrapper">
+    <div class="timeline-title">Historical Timeline of Generative Model Families</div>
+    <div class="timeline" id="timeline">
+      <div class="tl-item" id="tl-ebm" onclick="openCard('ebm')">
+        <div class="tl-year" style="color:var(--purple)">~1985</div>
+        <div class="tl-dot" style="border-color:var(--purple)"></div>
+        <div class="tl-name">Energy-Based</div>
+      </div>
+      <div class="tl-item" id="tl-vae" onclick="openCard('vae')">
+        <div class="tl-year" style="color:var(--blue)">2013</div>
+        <div class="tl-dot" style="border-color:var(--blue)"></div>
+        <div class="tl-name">VAE</div>
+      </div>
+      <div class="tl-item" id="tl-gan" onclick="openCard('gan')">
+        <div class="tl-year" style="color:var(--green)">2014</div>
+        <div class="tl-dot" style="border-color:var(--green)"></div>
+        <div class="tl-name">GAN</div>
+      </div>
+      <div class="tl-item" id="tl-flow" onclick="openCard('flow')">
+        <div class="tl-year" style="color:var(--orange)">2014</div>
+        <div class="tl-dot" style="border-color:var(--orange)"></div>
+        <div class="tl-name">Flows</div>
+      </div>
+      <div class="tl-item" id="tl-diff" onclick="openCard('diff')">
+        <div class="tl-year" style="color:var(--red)">2015</div>
+        <div class="tl-dot" style="border-color:var(--red)"></div>
+        <div class="tl-name">Diffusion</div>
+      </div>
+      <div class="tl-item" id="tl-ar" onclick="openCard('ar')">
+        <div class="tl-year" style="color:var(--amber)">2016</div>
+        <div class="tl-dot" style="border-color:var(--amber)"></div>
+        <div class="tl-name">Autoregressive</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail panel -->
+  <div class="detail-panel" id="detailPanel"></div>
+
+  <!-- Card grid -->
+  <div class="card-grid">
+    <div class="model-card" id="card-ebm" onclick="openCard('ebm')" style="--accent-color:var(--purple)">
+      <div class="card-top" style="background:var(--purple)"></div>
+      <div class="card-body">
+        <div class="card-icon">&#x26A1;</div>
+        <div class="card-title" style="color:var(--purple)">Energy-Based Models</div>
+        <div class="card-year" style="background:var(--purple)">~1985</div>
+        <div class="card-tagline">Define a scalar "energy" $E_\theta(x)$ for each data point. Low energy = high probability.</div>
+        <div class="card-hint">Click to explore in detail &darr;</div>
+      </div>
+    </div>
+    <div class="model-card" id="card-vae" onclick="openCard('vae')" style="--accent-color:var(--blue)">
+      <div class="card-top" style="background:var(--blue)"></div>
+      <div class="card-body">
+        <div class="card-icon">&#x1F500;</div>
+        <div class="card-title" style="color:var(--blue)">Variational Autoencoders</div>
+        <div class="card-year" style="background:var(--blue)">2013 - Kingma and Welling</div>
+        <div class="card-tagline">Encoder maps $x \to z$; decoder reconstructs $x$ from $z$. Optimizes the ELBO.</div>
+        <div class="card-hint">Click to explore in detail &darr;</div>
+      </div>
+    </div>
+    <div class="model-card" id="card-gan" onclick="openCard('gan')" style="--accent-color:var(--green)">
+      <div class="card-top" style="background:var(--green)"></div>
+      <div class="card-body">
+        <div class="card-icon">&#x2694;&#xFE0F;</div>
+        <div class="card-title" style="color:var(--green)">Generative Adversarial Networks</div>
+        <div class="card-year" style="background:var(--green)">2014 - Goodfellow et al.</div>
+        <div class="card-tagline">Generator creates fakes; Discriminator spots them. Minimax adversarial game.</div>
+        <div class="card-hint">Click to explore in detail &darr;</div>
+      </div>
+    </div>
+    <div class="model-card" id="card-flow" onclick="openCard('flow')" style="--accent-color:var(--orange)">
+      <div class="card-top" style="background:var(--orange)"></div>
+      <div class="card-body">
+        <div class="card-icon">&#x1F30A;</div>
+        <div class="card-title" style="color:var(--orange)">Normalizing Flows</div>
+        <div class="card-year" style="background:var(--orange)">2014 - Rezende and Mohamed</div>
+        <div class="card-tagline">Invertible transformations map noise $z$ to data $x$ - exact likelihood.</div>
+        <div class="card-hint">Click to explore in detail &darr;</div>
+      </div>
+    </div>
+    <div class="model-card" id="card-diff" onclick="openCard('diff')" style="--accent-color:var(--red)">
+      <div class="card-top" style="background:var(--red)"></div>
+      <div class="card-body">
+        <div class="card-icon">&#x2744;&#xFE0F;</div>
+        <div class="card-title" style="color:var(--red)">Diffusion Models</div>
+        <div class="card-year" style="background:var(--red)">2015-2020 - DDPM, Score Matching</div>
+        <div class="card-tagline">Gradually add noise to data, then learn to reverse the process step by step.</div>
+        <div class="card-hint">Click to explore in detail &darr;</div>
+      </div>
+    </div>
+    <div class="model-card" id="card-ar" onclick="openCard('ar')" style="--accent-color:var(--amber)">
+      <div class="card-top" style="background:var(--amber)"></div>
+      <div class="card-body">
+        <div class="card-icon">&#x1F4DD;</div>
+        <div class="card-title" style="color:var(--amber)">Autoregressive Models</div>
+        <div class="card-year" style="background:var(--amber)">2016 - PixelRNN/CNN, WaveNet</div>
+        <div class="card-tagline">Factorize $p(x)$ as a product of conditionals. Predict each element from all previous ones.</div>
+        <div class="card-hint">Click to explore in detail &darr;</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tradeoff comparison -->
+  <div class="tradeoff-title">At-a-Glance Comparison</div>
+  <div class="tradeoff-grid" id="tradeoffGrid"></div>
+
+</main>
+<footer>SEAS 8525: Computer Vision and Generative AI - Week 1 - Generative Deep Learning (Foster, O'Reilly 2nd ed.)</footer>
+
+<script>
+const models = {
+  ebm: {
+    color:'#4A27A0', light:'#F3E5F5', icon:'&#x26A1;', name:'Energy-Based Models', year:'~1985',
+    mechanism:String.raw`
+      <p>Define an energy function $E_\theta(x)$ that assigns a scalar "energy" to every data point. Lower energy means higher probability:</p>
+      <div class="eq-block">
+        $$p_\theta(x) = \frac{e^{-E_\theta(x)}}{Z_\theta}, \qquad Z_\theta = \int e^{-E_\theta(x)}\,dx$$
+      </div>
+      <p>$Z_\theta$ is the <em>partition function</em> - the normalizing constant that makes $p_\theta$ a valid probability distribution. Computing it requires integrating over all of $\mathbb{R}^n$, which is intractable in high dimensions.</p>`,
+    training:String.raw`
+      <p>Training uses <strong>contrastive divergence</strong> or <strong>score matching</strong>:</p>
+      <div class="eq-block">
+        $$\mathcal{L}(\theta) = \mathbb{E}_{x\sim p_{\text{data}}}[E_\theta(x)] - \mathbb{E}_{x\sim p_\theta}[E_\theta(x)]$$
+      </div>
+      <p>Push down energy for real data, push it up for model samples. Estimating the model expectation requires MCMC sampling, making training slow.</p>`,
+    strengths:['Very flexible - any neural network can be the energy function','Unified framework for many model types','Can compose multiple energy functions (product of experts)'],
+    weaknesses:['Partition function $Z_\theta$ is intractable in high dimensions','MCMC sampling is slow at training and inference','Hard to scale to complex high-dimensional data'],
+    examples:['Boltzmann Machines and Restricted BMs (Hinton, 1985)','Joint Energy Models (JEM, Grathwohl et al. 2019)','Used in protein structure and molecular generation'],
+  },
+  vae: {
+    color:'#0077B6', light:'#E8F4FD', icon:'&#x1F500;', name:'Variational Autoencoders (VAEs)', year:'2013',
+    mechanism:String.raw`
+      <p><strong>Encoder</strong> $q_\phi(z \mid x)$: maps input $x$ to a distribution over latent code $z$ (outputs $\mu$ and $\sigma$).</p>
+      <p><strong>Decoder</strong> $p_\theta(x \mid z)$: reconstructs $x$ from a sampled latent code.</p>
+      <div class="eq-block">
+        $$\text{Reparameterization trick: } z = \mu + \sigma \odot \epsilon, \quad \epsilon \sim \mathcal{N}(0, I)$$
+      </div>
+      <p>This trick makes the sampling step differentiable so gradients can flow back to the encoder.</p>`,
+    training:String.raw`
+      <p>Maximize the <strong>ELBO</strong> (Evidence Lower BOund) - a lower bound on $\log p(x)$:</p>
+      <div class="eq-block">
+        $$\mathcal{L}_{\text{ELBO}} = \underbrace{\mathbb{E}_{q_\phi}[\log p_\theta(x\mid z)]}_{\text{reconstruction}} - \underbrace{D_{\text{KL}}\!\left(q_\phi(z\mid x)\,\|\,p(z)\right)}_{\text{KL regularization}}$$
+      </div>
+      <p>The KL term regularizes the latent space toward a standard normal prior $p(z) = \mathcal{N}(0,I)$, ensuring smooth sampling.</p>`,
+    strengths:['Principled probabilistic framework','Smooth, interpretable latent space allows interpolation','Fast sampling (single decoder forward pass)'],
+    weaknesses:['Tends to produce blurry generations (optimizes expected reconstruction)','ELBO is a lower bound, not exact log-likelihood','KL collapse: encoder can ignore latent code'],
+    examples:['Image generation and smooth interpolation between faces','JTVAE for drug molecule design and optimization','VAE encoder used inside Stable Diffusion (latent diffusion)'],
+  },
+  gan: {
+    color:'#00695C', light:'#E0F2F1', icon:'&#x2694;&#xFE0F;', name:'Generative Adversarial Networks (GANs)', year:'2014',
+    mechanism:String.raw`
+      <p><strong>Generator</strong> $G(z;\,\theta_G)$: maps noise $z \sim p(z)$ to a synthetic data sample.</p>
+      <p><strong>Discriminator</strong> $D(x;\,\theta_D)$: outputs the probability that $x$ is real (vs. generated).</p>
+      <div class="eq-block">
+        $$\text{At Nash equilibrium: } p_G(x) = p_{\text{data}}(x), \quad D(x) = \tfrac{1}{2}\;\forall x$$
+      </div>`,
+    training:String.raw`
+      <p>Minimax adversarial game (Goodfellow et al., 2014):</p>
+      <div class="eq-block">
+        $$\min_G\,\max_D\;\mathbb{E}_{x\sim p_{\text{data}}}[\log D(x)] + \mathbb{E}_{z\sim p(z)}[\log(1-D(G(z)))]$$
+      </div>
+      <p>Wasserstein GAN replaces cross-entropy with the Wasserstein distance, using a gradient penalty for more stable training.</p>`,
+    strengths:['Extremely sharp, high-quality generated images','Fast single-pass sampling at inference','No explicit likelihood required'],
+    weaknesses:['Training instability and mode collapse','No explicit likelihood - hard to evaluate','Highly sensitive to hyperparameters and architecture'],
+    examples:['StyleGAN 2/3 (photorealistic face synthesis)','CycleGAN (unpaired image-to-image translation)','Pix2Pix (sketch-to-photo, day-to-night)'],
+  },
+  flow: {
+    color:'#BF360C', light:'#FFF3E0', icon:'&#x1F30A;', name:'Normalizing Flows', year:'2014',
+    mechanism:String.raw`
+      <p>Learn an <strong>invertible</strong> (bijective) mapping $f_\theta: \mathbb{R}^n \to \mathbb{R}^n$ such that $x = f_\theta(z)$, $z \sim p(z)$.</p>
+      <div class="eq-block">
+        $$\log p_\theta(x) = \log p(z) + \log\!\left|\det\frac{\partial z}{\partial x}\right|, \quad z = f_\theta^{-1}(x)$$
+      </div>
+      <p>This <em>change-of-variables formula</em> gives an exact density. Both the forward pass (generation) and inverse pass (inference) are exact. Requires architectures with tractable Jacobian determinants.</p>`,
+    training:String.raw`
+      <p>Maximize exact log-likelihood:</p>
+      <div class="eq-block">
+        $$\mathcal{L}(\theta) = \sum_i \left[\log p\!\left(f_\theta^{-1}(x_i)\right) + \log\!\left|\det J_i\right|\right]$$
+      </div>
+      <p>Uses coupling layers (RealNVP) or $1\!\times\!1$ convolutions (Glow) to make the Jacobian determinant efficient to compute.</p>`,
+    strengths:['Exact likelihood - no approximations needed','Invertible: supports both generation and density estimation','Principled for anomaly detection'],
+    weaknesses:['Architecture must be invertible (constraining)','Less expressive per parameter than unconstrained networks','Memory-intensive at high spatial resolution'],
+    examples:['RealNVP - coupling layers for image generation','Glow (OpenAI) - high-quality face generation','WaveGlow (NVIDIA) - high-fidelity speech synthesis'],
+  },
+  diff: {
+    color:'#C62828', light:'#FFEBEE', icon:'&#x2744;&#xFE0F;', name:'Diffusion Models', year:'2015-2020',
+    mechanism:String.raw`
+      <p><strong>Forward process</strong> $q$: gradually corrupt $x_0$ with Gaussian noise over $T$ timesteps:</p>
+      <div class="eq-block">
+        $$x_t = \sqrt{\bar\alpha_t}\,x_0 + \sqrt{1-\bar\alpha_t}\,\epsilon, \quad \epsilon\sim\mathcal{N}(0,I)$$
+      </div>
+      <p>After $T$ steps, $x_T \approx \mathcal{N}(0,I)$ (pure Gaussian noise).</p>
+      <p><strong>Reverse process</strong> $p_\theta$: a UNet learns to predict and remove the noise at each timestep, recovering $x_0$ from $x_T$.</p>`,
+    training:String.raw`
+      <p>Simple MSE noise-prediction objective (DDPM, Ho et al., 2020):</p>
+      <div class="eq-block">
+        $$\mathcal{L}_{\text{simple}}(\theta) = \mathbb{E}_{x_0,\,\epsilon,\,t}\!\left[\,\|\epsilon - \epsilon_\theta(x_t,\,t)\|^2\,\right]$$
+      </div>
+      <p>Generate by starting from $x_T \sim \mathcal{N}(0,I)$ and running $T$ learned denoising steps. DDIM sampling reduces the required steps from 1000 to 50 with comparable quality.</p>`,
+    strengths:['Current state-of-the-art image, audio, and video quality','Stable training - simple MSE objective, no adversarial dynamics','Highly controllable via classifier-free guidance'],
+    weaknesses:['Slow sampling - requires many sequential denoising steps','Computationally expensive to train and run','Large model sizes (UNet backbone)'],
+    examples:['DALL-E 2, Imagen (text-to-image generation)','Stable Diffusion (open-source latent diffusion)','Sora (video generation), AudioLDM (audio)'],
+  },
+  ar: {
+    color:'#FF6F00', light:'#FFF8E1', icon:'&#x1F4DD;', name:'Autoregressive Models', year:'2016',
+    mechanism:String.raw`
+      <p>Factorize $p(x)$ using the <strong>chain rule of probability</strong>:</p>
+      <div class="eq-block">
+        $$p(x) = \prod_{i=1}^{n} p(x_i \mid x_1, x_2, \ldots, x_{i-1})$$
+      </div>
+      <p>Each element is conditioned on <em>all</em> previous elements. Transformer models implement this with masked self-attention, ensuring position $t$ can only attend to positions $1, \ldots, t-1$.</p>`,
+    training:String.raw`
+      <p>Maximize exact log-likelihood via teacher forcing:</p>
+      <div class="eq-block">
+        $$\mathcal{L}(\theta) = \sum_i \sum_t \log p_\theta\!\left(x_{i,t} \mid x_{i,<t}\right)$$
+      </div>
+      <p>During training, feed <em>ground-truth</em> previous tokens (teacher forcing). At inference, generate autoregressively - each new token is fed back as input to predict the next one.</p>`,
+    strengths:['Exact likelihood - tractable and stable training','Extremely powerful for text, audio, and code sequences','Easily scales: more data and parameters = better performance'],
+    weaknesses:['Sequential generation is slow for long sequences','No compact latent space for structured interpolation','Exposure bias: train on ground truth, generate from own outputs'],
+    examples:['GPT-4, Claude, Llama (large language models)','PixelCNN, PixelRNN (image generation by pixel)','WaveNet (neural audio synthesis, Google DeepMind)'],
+  },
+};
+
+const tradeoffs = [
+  {key:'ebm',  name:'EBM',       color:'#4A27A0', ll:20,  sample:15, quality:60, stable:50},
+  {key:'vae',  name:'VAE',       color:'#0077B6', ll:70,  sample:90, quality:65, stable:90},
+  {key:'gan',  name:'GAN',       color:'#00695C', ll:30,  sample:95, quality:90, stable:40},
+  {key:'flow', name:'Flow',      color:'#BF360C', ll:100, sample:85, quality:75, stable:80},
+  {key:'diff', name:'Diffusion', color:'#C62828', ll:75,  sample:30, quality:98, stable:95},
+  {key:'ar',   name:'Autoregr.', color:'#FF6F00', ll:100, sample:45, quality:88, stable:92},
+];
+
+function renderTradeoffs() {
+  const grid = document.getElementById('tradeoffGrid');
+  grid.innerHTML = tradeoffs.map(m => `
+    <div class="t-card" onclick="openCard('${m.key}')">
+      <div class="t-name" style="color:${m.color}">${m.name}</div>
+      ${[['Likelihood',m.ll],['Smpl speed',m.sample],['Quality',m.quality],['Stability',m.stable]].map(([lbl,val])=>`
+      <div class="t-bar-row">
+        <div class="t-bar-label">${lbl}</div>
+        <div class="t-track"><div class="t-fill" style="width:${val}%;background:${m.color}"></div></div>
+      </div>`).join('')}
+    </div>`).join('');
+}
+
+function openCard(key) {
+  const m = models[key];
+  const panel = document.getElementById('detailPanel');
+  panel.style.borderTopColor = m.color;
+  panel.innerHTML = `
+    <div class="detail-header">
+      <div class="detail-icon">${m.icon}</div>
+      <div>
+        <div class="detail-title" style="color:${m.color}">${m.name}</div>
+        <div class="detail-year">Introduced: ${m.year}</div>
+      </div>
+    </div>
+    <div class="detail-grid">
+      <div>
+        <div class="info-block" style="border-top:3px solid ${m.color}">
+          <h4 style="color:${m.color}">How It Works</h4>
+          ${m.mechanism}
+        </div>
+        <div class="info-block" style="border-top:3px solid var(--navy)">
+          <h4 style="color:var(--navy)">Training Objective</h4>
+          ${m.training}
+        </div>
+      </div>
+      <div>
+        <div class="pro-con" style="margin-bottom:14px">
+          <div class="pro"><h5>Strengths</h5><ul>${m.strengths.map(s=>`<li>${s}</li>`).join('')}</ul></div>
+          <div class="con"><h5>Weaknesses</h5><ul>${m.weaknesses.map(s=>`<li>${s}</li>`).join('')}</ul></div>
+        </div>
+        <div class="info-block" style="border-top:3px solid ${m.color}">
+          <h4 style="color:${m.color}">Real-World Examples</h4>
+          <ul style="padding-left:16px;font-size:.88rem;color:var(--text-s);line-height:1.7">
+            ${m.examples.map(e=>`<li>${e}</li>`).join('')}
+          </ul>
+        </div>
+      </div>
+    </div>
+    <button class="close-btn" onclick="closeDetail()">Close</button>`;
+
+  panel.classList.add('open');
+  panel.scrollIntoView({behavior:'smooth', block:'start'});
+
+  // Highlight card and timeline dot
+  document.querySelectorAll('.model-card').forEach(c => {
+    c.classList.remove('selected'); c.style.removeProperty('--accent-color');
+  });
+  document.getElementById('card-' + key)?.classList.add('selected');
+  document.querySelectorAll('.tl-item').forEach(t => t.classList.remove('active-tl'));
+  document.getElementById('tl-' + key)?.classList.add('active-tl');
+
+  // Re-render KaTeX in the newly injected HTML
+  if (window.renderMathInElement) {
+    renderMathInElement(panel, {
+      delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],
+      throwOnError:false
+    });
+  }
+}
+
+function closeDetail() {
+  const panel = document.getElementById('detailPanel');
+  panel.classList.remove('open');
+  document.querySelectorAll('.model-card').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.tl-item').forEach(t => t.classList.remove('active-tl'));
+}
+
+renderTradeoffs();
+</script>
+</body>
+</html>
